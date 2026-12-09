@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>내 페이지 · TEAM SALOMON</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+  <link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="index.html">TEAM SALOMON</a>
+    <nav>
+      <a class="navlink" href="order.html">제품 신청</a>
+      <button class="navlink" id="logoutBtn" type="button">로그아웃</button>
+    </nav>
+  </header>
+
+  <main data-tabs-scope>
+    <div class="page-head">
+      <div class="eyebrow">My Page</div>
+      <h1 id="hello">내 페이지</h1>
+      <div class="muted" id="subline"></div>
+    </div>
+
+    <div class="tabs" role="tablist" aria-label="내 정보">
+      <button class="tab" role="tab" data-tab="orders">주문 내역</button>
+      <button class="tab" role="tab" data-tab="limits">잔여 한도</button>
+      <button class="tab" role="tab" data-tab="results">대회 기록</button>
+      <button class="tab" role="tab" data-tab="entries">참가 예정 대회</button>
+    </div>
+
+    <section data-panel="orders"><div id="ordersBox" class="loading">LOADING…</div></section>
+    <section data-panel="limits"><div id="limitsBox"></div></section>
+    <section data-panel="results">
+      <div class="toolbar"><span style="flex:1"></span><button class="btn primary small" id="addResult" type="button">기록 추가</button></div>
+      <div id="resultsBox"></div>
+    </section>
+    <section data-panel="entries">
+      <div class="toolbar"><span style="flex:1"></span>
+        <button class="btn ghost small" id="addEntryFromList" type="button">대회 목록에서 추가</button>
+        <button class="btn primary small" id="addEntry" type="button">직접 입력</button>
+      </div>
+      <div id="entriesBox"></div>
+    </section>
+  </main>
+
+  <script src="assets/js/config.js"></script>
+  <script src="assets/js/common.js"></script>
+  <script src="assets/js/athlete.js"></script>
+</body>
+</html>

@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>제품 출고 신청 · TEAM SALOMON</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+  <link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="index.html">TEAM SALOMON</a>
+    <nav><a class="navlink" href="index.html">대회 일정</a><a class="btn small primary" id="homeBtn" href="login.html">로그인</a></nav>
+  </header>
+
+  <main class="medium">
+    <div class="page-head">
+      <div class="eyebrow">Product Request</div>
+      <h1>제품 출고 신청</h1>
+    </div>
+    <div class="steps" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
+    <div id="loading" class="loading">LOADING DATA…</div>
+
+    <!-- 1. 신청자 정보 -->
+    <form id="step1" data-step="1" hidden novalidate>
+      <h2>1. 신청자 정보</h2>
+      <div class="field">
+        <span class="lbl">신청 구분<span class="req">*</span></span>
+        <div class="chips" id="categoryChips" role="radiogroup" aria-label="신청 구분" style="margin:4px 0 0"></div>
+      </div>
+      <div id="teamBox" hidden>
+        <div class="field">
+          <label class="lbl" for="athleteSel">선수 이름<span class="req">*</span></label>
+          <select id="athleteSel"></select>
+          <div class="hint">목록에 이름이 없으면 담당자에게 선수 등록을 요청하세요.</div>
+        </div>
+        <div class="field">
+          <span class="lbl">지원 / 구매<span class="req">*</span></span>
+          <div class="chips" role="radiogroup" aria-label="지원 구매 구분" style="margin:4px 0 0">
+            <button type="button" class="chip" data-support="지원" aria-pressed="true">지원</button>
+            <button type="button" class="chip" data-support="구매" aria-pressed="false">구매</button>
+          </div>
+          <div class="hint">"지원"으로 신청한 제품의 정상가가 계약 지원 한도에서 차감됩니다.</div>
+        </div>
+      </div>
+      <div id="otherBox" hidden>
+        <div class="field"><label class="lbl" for="org">소속 / 단체명<span class="req">*</span></label><input id="org" type="text" maxlength="60"></div>
+        <div class="field"><label class="lbl" for="applicant">신청자 이름<span class="req">*</span></label><input id="applicant" type="text" maxlength="40"></div>
+      </div>
+      <div class="err" hidden></div>
+      <div class="form-actions"><button class="btn primary" type="submit">다음</button></div>
+    </form>
+
+    <!-- 2. 제품 선택 -->
+    <form id="step2" data-step="2" hidden novalidate>
+      <h2>2. 제품 선택</h2>
+      <div class="item-line">
+        <div class="field" style="margin:0"><label class="lbl" for="pName">제품명</label>
+          <input id="pName" type="text" list="pNames" placeholder="제품명을 입력하거나 선택하세요" autocomplete="off"><datalist id="pNames"></datalist></div>
+        <div class="grid2">
+          <div><label class="lbl" for="pColor">컬러</label><select id="pColor" disabled></select></div>
+          <div><label class="lbl" for="pSize">사이즈</label><select id="pSize" disabled></select></div>
+        </div>
+        <div class="grid2">
+          <div><label class="lbl" for="pQty">수량</label><input id="pQty" type="number" min="1" max="99" value="1" inputmode="numeric"></div>
+          <div style="display:flex;align-items:end"><button class="btn block" id="addItem" type="button">+ 제품 추가</button></div>
+        </div>
+        <div class="hint" id="pInfo">제품명을 고르면 품번·컬러·정상가·재고가 자동으로 채워집니다.</div>
+      </div>
+      <div id="cart"></div>
+      <div class="err" hidden></div>
+      <div class="form-actions"><button class="btn ghost" type="button" data-prev>이전</button><button class="btn primary" type="submit">다음</button></div>
+    </form>
+
+    <!-- 3. 배송 정보 -->
+    <form id="step3" data-step="3" hidden novalidate>
+      <h2>3. 배송 정보</h2>
+      <div class="grid2">
+        <div class="field"><label class="lbl" for="recipient">수령인<span class="req">*</span></label><input id="recipient" type="text" maxlength="40" autocomplete="name"></div>
+        <div class="field"><label class="lbl" for="phone">연락처<span class="req">*</span></label><input id="phone" type="tel" maxlength="20" placeholder="010-0000-0000" autocomplete="tel"></div>
+      </div>
+      <div class="field">
+        <span class="lbl">배송 방법<span class="req">*</span></span>
+        <div class="chips" id="methodChips" role="radiogroup" aria-label="배송 방법" style="margin:4px 0 0"></div>
+      </div>
+      <div id="addrBox">
+        <div class="field"><label class="lbl" for="address">주소<span class="req">*</span></label><input id="address" type="text" maxlength="200" autocomplete="street-address"></div>
+        <div class="field"><label class="lbl" for="zip">우편번호<span class="req">*</span></label><input id="zip" type="text" maxlength="10" inputmode="numeric" autocomplete="postal-code"></div>
+      </div>
+      <div class="field"><label class="lbl" for="memo">요청 메모</label><textarea id="memo" maxlength="300" placeholder="필요 일자, 대회명 등"></textarea></div>
+      <div class="err" hidden></div>
+      <div class="form-actions"><button class="btn ghost" type="button" data-prev>이전</button><button class="btn primary" type="submit">다음</button></div>
+    </form>
+
+    <!-- 4. 최종 확인 -->
+    <form id="step4" data-step="4" hidden novalidate>
+      <h2>4. 최종 확인</h2>
+      <div id="review"></div>
+      <div class="err" hidden></div>
+      <div class="form-actions"><button class="btn ghost" type="button" data-prev>이전</button><button class="btn accent" type="submit" id="submitBtn">신청서 제출</button></div>
+    </form>
+
+    <!-- 완료 -->
+    <section id="done" hidden>
+      <h2>신청 완료</h2>
+      <div class="card">
+        <div class="muted">접수 번호</div>
+        <div class="title" id="orderNo" style="font-size:22px">—</div>
+        <p class="muted">담당자 확인 후 출고됩니다. 진행 상태는 선수 로그인 후 [주문 내역]에서 확인할 수 있습니다.</p>
+      </div>
+      <h2>입출고 대장 붙여넣기용 데이터</h2>
+      <textarea class="copybox" id="copyData" readonly></textarea>
+      <div class="form-actions">
+        <button class="btn" type="button" id="copyBtn">📋 데이터 복사</button>
+        <button class="btn primary" type="button" id="newBtn">새 신청서 작성</button>
+      </div>
+    </section>
+  </main>
+
+  <script src="assets/js/config.js"></script>
+  <script src="assets/js/common.js"></script>
+  <script src="assets/js/order.js"></script>
+</body>
+</html>

@@ -175,6 +175,24 @@ td select { height: 32px; font-size: 13px; width: auto; padding: 0 30px 0 10px; 
 .loading { padding: 48px 0; text-align: center; color: var(--muted); font-size: 12px; letter-spacing: .14em; }
 
 /* ── 신청서 ── */
+.combo { position: relative; }
+.combo-list { position: absolute; left: 0; right: 0; top: calc(100% + 4px); z-index: 30; margin: 0; padding: 6px; list-style: none;
+  max-height: 340px; overflow-y: auto; background: var(--paper); border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 12px 32px rgba(0,0,0,.12); }
+.combo-list li { display: flex; gap: 12px; align-items: center; padding: 8px 10px; border-radius: 8px; cursor: pointer; }
+.combo-list li .txt { min-width: 0; }
+.thumb { flex: 0 0 auto; background: var(--surface); border-radius: 8px; overflow: hidden; display: flex; align-items: center; justify-content: center; }
+.thumb img { width: 100%; height: 100%; object-fit: contain; background: #fff; }
+.thumb.sm { width: 44px; height: 44px; }
+.thumb.md { width: 56px; height: 56px; }
+.thumb.lg { width: 100%; height: 220px; border-radius: 12px; }
+.thumb.noimg::after { content: ""; width: 40%; height: 40%; border-radius: 6px; background: var(--line); }
+.preview { margin: 2px 0 4px; }
+.cart-item { display: flex; gap: 12px; align-items: center; min-width: 0; }
+.combo-list li[aria-selected="true"], .combo-list li:hover { background: var(--surface); }
+.combo-list .n { font-weight: 600; font-size: 14px; line-height: 1.35; }
+.combo-list .s { font-size: 12px; color: var(--muted); margin-top: 2px; }
+.combo-list .s .ko { color: var(--accent); }
+.combo-list li.none { color: var(--muted); font-size: 13px; cursor: default; background: none; }
 .steps { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin: 4px 0 8px; }
 .steps span { height: 3px; border-radius: 999px; background: var(--line); }
 .steps span.on { background: var(--ink); }

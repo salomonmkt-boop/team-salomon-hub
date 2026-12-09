@@ -60,7 +60,7 @@
       if (!groups[k]) { groups[k] = { code: p.code, name: p.name, alias: p.alias || '', img: p.img || '', colors: [], price: p.price, items: [] }; order.push(k); }
       var g = groups[k];
       if (g.colors.indexOf(p.color) < 0) g.colors.push(p.color);
-      if (!g.img && p.img) g.img = p.img;
+      if (p.img && (!g.img || (g.imgRef && !p.imgRef))) { g.img = p.img; g.imgRef = !!p.imgRef; } // 정확한 사진 우선
       g.items.push(p);
     });
     var out = [];

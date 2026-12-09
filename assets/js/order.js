@@ -94,8 +94,9 @@
   }
 
   /** 제품 이미지 (없거나 불러오지 못하면 회색 빈칸) */
-  function thumb(src, size, alt) {
+  function thumb(src, size, alt, ref) {
     var box = h('div', { class: 'thumb ' + (size || 'sm') });
+    if (src && ref) box.appendChild(h('span', { class: 'ref', title: '같은 모델의 다른 컬러 사진일 수 있습니다' }, size === 'lg' ? '참고 이미지 · 컬러가 다를 수 있어요' : '참고'));
     if (src && /^https:\/\//.test(src)) {
       var img = h('img', { src: src, alt: alt || '', loading: 'lazy', referrerpolicy: 'no-referrer' });
       img.addEventListener('error', function () { img.remove(); box.classList.add('noimg'); });
@@ -127,7 +128,7 @@
       var sub = [g.code, g.colors.join(', '), TS.won(g.price)].join(' · ');
       ul.appendChild(h('li', { role: 'option', id: 'opt' + i, 'aria-selected': String(i === active),
         onmousedown: function (e) { e.preventDefault(); applyPick(g); } },
-        thumb(g.img, 'sm'),
+        thumb(g.img, 'sm', g.name, g.imgRef),
         h('div', { class: 'txt' },
           h('div', { class: 'n' }, g.name),
           h('div', { class: 's' }, sub, g.alias ? h('span', { class: 'ko' }, ' · ' + g.alias) : null))));
@@ -194,7 +195,7 @@
     var typed = $('#pName').value.trim();
     var pv = TS.clear($('#pPreview')), any = p || matches()[0];
     pv.hidden = !(any && any.img);
-    if (any && any.img) pv.appendChild(thumb(any.img, 'lg', any.name));
+    if (any && any.img) pv.appendChild(thumb(any.img, 'lg', any.name, any.imgRef));
     $('#pInfo').textContent = p ? '품번 ' + p.code + ' · 정상가 ' + TS.won(p.price)
       : typed && !matches().length ? '아래 추천 목록에서 제품을 골라 주세요.'
       : '한글로 검색해도 됩니다. 추천 목록에서 고르면 컬러·사이즈를 선택할 수 있습니다.';
@@ -217,7 +218,7 @@
       sum += it.p.price * it.qty;
       box.appendChild(h('div', { class: 'card' },
         h('div', { class: 'row' },
-          h('div', { class: 'cart-item' }, thumb(it.p.img, 'md', it.p.name),
+          h('div', { class: 'cart-item' }, thumb(it.p.img, 'md', it.p.name, it.p.imgRef),
             h('div', null, h('div', { class: 'title' }, it.p.name), h('div', { class: 'muted' }, it.p.code + ' · ' + it.p.color + ' / ' + it.p.size + ' · ' + it.qty + '개'))),
           h('div', null, h('b', { style: 'white-space:nowrap' }, TS.won(it.p.price * it.qty)))),
         h('div', { class: 'form-actions' }, h('button', { type: 'button', class: 'btn small danger', onclick: function () { state.items.splice(idx, 1); renderCart(); } }, '삭제'))));

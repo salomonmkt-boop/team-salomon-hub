@@ -86,14 +86,36 @@
     var dl = $('#pNames');
     Object.keys(names).sort().forEach(function (n) { dl.appendChild(h('option', { value: n })); });
     $('#pName').addEventListener('input', onName);
+    $('#pName').addEventListener('change', onName);
+    $('#pName').addEventListener('compositionend', onName); // 한글 입력 마무리 시
     $('#pColor').addEventListener('change', onColor);
     $('#pSize').addEventListener('change', showInfo);
     $('#addItem').addEventListener('click', addItem);
     renderCart();
   }
-  function matches() { var n = $('#pName').value.trim(); return state.products.filter(function (p) { return p.name === n; }); }
-  function onName() {
+  // 제품명 비교: 띄어쓰기·대소문자 무시. 품번으로 입력해도 찾습니다.
+  function key(s) { return String(s === undefined || s === null ? '' : s).replace(/\s+/g, '').toUpperCase(); }
+  function matches() {
+    var n = key($('#pName').value);
+    if (!n) return [];
+    var list = state.products.filter(function (p) { return key(p.name) === n; });
+    if (!list.length) list = state.products.filter(function (p) { return key(p.code) === n; });
+    return list;
+  }
+  var lastNameKey = null;
+  function onName(e) {
+    var k = key($('#pName').value);
+    if (e && k === lastNameKey) return; // 같은 이름으로 다시 호출되면 이미 고른 컬러·사이즈를 유지
+    lastNameKey = k;
     var list = matches(), colors = [];
+    // 서버가 예전 코드면 컬러 값이 비어서 옵니다 → 원인을 화면에 바로 표시
+    if (list.length && list.every(function (p) { return p.color === undefined || p.color === null || p.color === ''; })) {
+      $('#pInfo').textContent = '⚠ 서버(Apps Script)가 예전 버전입니다. 배포 관리에서 "새 버전"으로 다시 배포해 주세요.';
+      $('#pInfo').style.color = 'var(--danger)';
+      TS.clear($('#pColor')).disabled = true; TS.clear($('#pSize')).disabled = true;
+      return;
+    }
+    $('#pInfo').style.color = '';
     list.forEach(function (p) { if (colors.indexOf(p.color) < 0) colors.push(p.color); });
     var c = TS.clear($('#pColor')); c.disabled = !colors.length;
     colors.forEach(function (x) { c.appendChild(h('option', { value: x }, x)); });
@@ -117,8 +139,10 @@
   }
   function showInfo() {
     var p = selected();
-    $('#pInfo').textContent = p ? '품번 ' + p.code + ' · 정상가 ' + TS.won(p.price) + (p.stock === null ? '' : ' · 재고 ' + p.stock + '개')
-                                : '제품명을 고르면 품번·컬러·정상가·재고가 자동으로 채워집니다.';
+    var typed = $('#pName').value.trim();
+    $('#pInfo').textContent = p ? '품번 ' + p.code + ' · 정상가 ' + TS.won(p.price) + (p.stock === null ? '' : ' · 가용 재고 ' + p.stock + '개')
+      : typed && !matches().length ? '"' + typed + '"와(과) 같은 제품을 찾지 못했습니다. 목록에서 골라 주세요. (재고 0인 제품은 목록에 나오지 않습니다)'
+      : '제품명을 고르면 품번·컬러·정상가·재고가 자동으로 채워집니다.';
   }
   function addItem() {
     var f = $('#step2'), p = selected(), qty = Math.floor(Number($('#pQty').value));

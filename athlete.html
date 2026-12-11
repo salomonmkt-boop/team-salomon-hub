@@ -3,25 +3,37 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#ffffff">
   <title>내 페이지 · TEAM SALOMON</title>
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
-  <link rel="stylesheet" href="assets/css/style.css">
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+  <link rel="preconnect" href="https://script.google.com">
+  <link rel="stylesheet" href="assets/css/style.css?v=20261210">
+  <script>['pageswap','pagereveal'].forEach(function(t){addEventListener(t,function(e){var v=e.viewTransition;if(v){v.ready.catch(function(){});v.finished.catch(function(){});}});});</script>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" media="print" onload="this.media='all'">
+  <script src="assets/js/config.js?v=20261210" defer></script>
+  <script src="assets/js/common.js?v=20261210" defer></script>
+  <script src="assets/js/athlete.js?v=20261210" defer></script>
 </head>
 <body>
   <header class="topbar">
     <a class="brand" href="index.html">TEAM SALOMON</a>
     <nav>
+      <a class="navlink" href="index.html">대회 일정</a>
       <a class="navlink" href="order.html">제품 신청</a>
       <button class="navlink" id="logoutBtn" type="button">로그아웃</button>
     </nav>
   </header>
 
   <main data-tabs-scope>
-    <div class="page-head">
-      <div class="eyebrow">My Page</div>
-      <h1 id="hello">내 페이지</h1>
-      <div class="muted" id="subline"></div>
+    <div class="page-head head-row">
+      <div>
+        <div class="eyebrow">My Page</div>
+        <h1 id="hello">내 페이지</h1>
+        <div class="muted" id="subline"></div>
+      </div>
+      <a class="btn accent" href="order.html">제품 신청하기</a>
     </div>
+    <div class="stats" id="summary"></div>
 
     <div class="tabs" role="tablist" aria-label="내 정보">
       <button class="tab" role="tab" data-tab="orders">주문 내역</button>
@@ -30,11 +42,11 @@
       <button class="tab" role="tab" data-tab="entries">참가 예정 대회</button>
     </div>
 
-    <section data-panel="orders"><div id="ordersBox" class="loading">LOADING…</div></section>
-    <section data-panel="limits"><div id="limitsBox"></div></section>
+    <section data-panel="orders"><div id="ordersBox" class="list"></div></section>
+    <section data-panel="limits"><div id="limitsBox" class="list cols2"></div></section>
     <section data-panel="results">
       <div class="toolbar"><span style="flex:1"></span><button class="btn primary small" id="addResult" type="button">기록 추가</button></div>
-      <div id="resultsBox"></div>
+      <div id="resultsBox" class="list cols2"></div>
     </section>
     <section data-panel="entries">
       <div class="toolbar"><span style="flex:1"></span>
@@ -44,9 +56,5 @@
       <div id="entriesBox"></div>
     </section>
   </main>
-
-  <script src="assets/js/config.js"></script>
-  <script src="assets/js/common.js"></script>
-  <script src="assets/js/athlete.js"></script>
 </body>
 </html>

@@ -3,9 +3,16 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#ffffff">
   <title>로그인 · TEAM SALOMON</title>
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
-  <link rel="stylesheet" href="assets/css/style.css">
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+  <link rel="preconnect" href="https://script.google.com">
+  <link rel="stylesheet" href="assets/css/style.css?v=20261210">
+  <script>['pageswap','pagereveal'].forEach(function(t){addEventListener(t,function(e){var v=e.viewTransition;if(v){v.ready.catch(function(){});v.finished.catch(function(){});}});});</script>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" media="print" onload="this.media='all'">
+  <script src="assets/js/config.js?v=20261210" defer></script>
+  <script src="assets/js/common.js?v=20261210" defer></script>
+  <script src="assets/js/login.js?v=20261210" defer></script>
 </head>
 <body>
   <header class="topbar">
@@ -27,7 +34,7 @@
       <form id="nameForm" novalidate>
         <div class="field">
           <label class="lbl" for="name">이름</label>
-          <input id="name" type="text" autocomplete="name" placeholder="이름을 입력하세요" maxlength="30">
+          <input id="name" type="text" autocomplete="name" placeholder="이름을 입력하세요" maxlength="30" enterkeyhint="next">
         </div>
         <div class="err" id="nameErr" hidden></div>
         <button class="btn primary block" type="submit">다음</button>
@@ -64,10 +71,9 @@
         <button class="btn primary block" type="submit">로그인</button>
       </form>
     </section>
-  </main>
 
-  <script src="assets/js/config.js"></script>
-  <script src="assets/js/common.js"></script>
-  <script src="assets/js/login.js"></script>
+    <label class="check remember" for="remember"><input id="remember" type="checkbox" checked> 이 기기에서 로그인 유지 (6시간)</label>
+    <p class="muted">공용 PC에서는 체크를 해제하세요. 창을 닫으면 로그아웃됩니다.</p>
+  </main>
 </body>
 </html>

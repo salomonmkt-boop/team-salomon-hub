@@ -409,8 +409,8 @@
   }
   function showDone(r, payload) {
     $('#orderNo').textContent = r.orderNo;
-    $('#doneText').textContent = isAthlete ? '담당자 확인 후 출고됩니다. 진행 상태는 [내 주문 내역]에서 볼 수 있습니다.'
-      : '담당자 확인 후 출고됩니다. 선수 본인은 로그인 후 [주문 내역]에서 진행 상태를 볼 수 있습니다.';
+    $('#doneText').textContent = isAthlete ? '담당자 확인 후 보내 드립니다. 제품을 받으면 [내 주문 내역]에서 [받았어요]를 눌러 주세요.'
+      : '담당자 확인 후 보내 드립니다. 선수 본인이 로그인해 제품을 받은 뒤 [주문 내역]에서 [받았어요]를 누르면 수령 완료로 바뀝니다.';
     $('#myOrders').hidden = !isAthlete;
     if (isAdmin) {                                             // 관리자만: 기존 입출고 대장에 붙여 넣을 데이터
       $('#adminCopy').hidden = false;

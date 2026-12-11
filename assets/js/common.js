@@ -321,15 +321,22 @@
     return (racesP = Promise.all([file, auto]).then(function (x) {
       var data = x[0], live = x[1];
       if (live && live.races && live.races.length >= 5) {
+        var liveRoad = live.races.some(function (r) { return r.region === 'domestic' && r.type === 'road'; });
+        // 자동 수집 목록을 앞에 두고, 파일에서는 자동 수집이 대신하는 항목(트레일러너들, 국내 로드)을 뺍니다.
         data = { lastUpdated: live.lastUpdated > (data.lastUpdated || '') ? live.lastUpdated : data.lastUpdated,
-                 races: (data.races || []).filter(function (r) { return r.source !== '트레일러너들'; }).concat(live.races) };
+                 races: live.races.concat((data.races || []).filter(function (r) {
+                   return r.source !== '트레일러너들' && !(liveRoad && r.region === 'domestic' && r.type === 'road');
+                 })) };
       }
       return data;
     }).then(function (data) {
-      var today = todayKST(), seen = {};
+      var today = todayKST(), byDate = {};
+      // 같은 날짜에 이름이 거의 같은 대회는 하나만 (연도·회차·괄호·띄어쓰기 무시)
+      function nkey(n) { return String(n).replace(/\(.*?\)|\[.*?\]/g, '').replace(/20\d\d|제\s*\d+\s*회|\s|[^\w가-힣]/g, '').toLowerCase(); }
       var races = (data.races || []).filter(function (r) {
-        var key = String(r.name).replace(/\s+/g, '').toLowerCase() + '|' + r.date; // 대회명+일자 기준 중복 제거
-        if (seen[key]) return false; seen[key] = true;
+        var k = nkey(r.name), list = byDate[r.date] || (byDate[r.date] = []);
+        if (list.some(function (o) { return k && o && (o.indexOf(k) >= 0 || k.indexOf(o) >= 0); })) return false;
+        list.push(k);
         return (r.endDate || r.date) >= today;                                      // 지난 대회 숨김
       }).sort(function (a, b) { return a.date < b.date ? -1 : a.date > b.date ? 1 : 0; });
       return { lastUpdated: data.lastUpdated, races: races };

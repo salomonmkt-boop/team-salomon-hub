@@ -105,16 +105,11 @@
       { label: '요청 메모', cls: 'wrap', get: function (r) { return r.memo; } }
     ], rows));
   }
+  /** 상태는 보기만 합니다. 수령은 선수가 [받았어요]로 확정하고, 취소는 선수가 [신청 취소]로 합니다. */
+  var STATUS_BADGE = { '요청': '', '출고': '', '수령': 'ok', '취소': 'danger' };
   function statusSelect(o) {
-    var sel = h('select', { 'aria-label': o.orderNo + ' 상태', style: 'min-height:32px;padding:4px 8px;font-size:13px;width:auto' },
-      D.statuses.map(function (x) { return h('option', { value: x, selected: x === o.status }, x); }));
-    sel.addEventListener('change', function () {
-      sel.disabled = true;
-      TS.api('setOrderStatus', { itemId: o.itemId, status: sel.value }).then(function () {
-        o.status = sel.value; TS.toast('상태를 "' + sel.value + '"(으)로 저장했습니다 ✓'); return load(true);
-      }).catch(function (e) { sel.value = o.status; TS.toast(e.message, true); }).then(function () { sel.disabled = false; });
-    });
-    return sel;
+    var label = o.status === '출고' ? '요청' : o.status;
+    return h('span', { class: 'badge ' + (STATUS_BADGE[label] || '') }, label === '요청' ? '수령 대기' : label);
   }
   $('#oCsv').addEventListener('click', function () {
     TS.downloadCSV('주문현황_' + TS.todayKST() + '.csv',

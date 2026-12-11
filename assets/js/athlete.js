@@ -46,7 +46,7 @@
     var box = TS.clear($('#summary'));
     [
       [act.length ? TS.won(remain) : '—', act.length ? '잔여 한도 (진행 중 계약)' : '진행 중인 계약 없음', remain < 0, 'limits'],
-      [Object.keys(open).length + '건', '처리 중인 신청', false, 'orders'],
+      [Object.keys(open).length + '건', '수령 대기 중인 신청', false, 'orders'],
       [next ? TS.dday(next.date) : '—', next ? next.name : '다가오는 대회 없음', false, 'entries']
     ].forEach(function (x, i) {
       box.appendChild(h('a', { class: 'stat rise' + (x[2] ? ' alert' : ''), href: '#' + x[3], style: '--i:' + i,
@@ -56,8 +56,9 @@
   }
 
   // ── 주문 내역 (접수번호별로 묶음) ──
-  var STATUS_BADGE = { '요청': '', '출고': 'accent', '수령': 'ok', '취소': 'danger' };
-  var FLOW = ['요청', '출고', '수령'];
+  var STATUS_BADGE = { '요청': '', '출고': '', '수령': 'ok', '취소': 'danger' };
+  var STATUS_LABEL = { '요청': '수령 대기', '출고': '수령 대기', '수령': '수령 완료', '취소': '취소' };
+  var FLOW = ['신청', '수령'];
   function renderOrders() {
     var box = TS.clear($('#ordersBox'));
     var groups = {}, order = [];
@@ -74,15 +75,15 @@
     list.forEach(function (g, i) { box.appendChild(orderCard(g, i)); });
   }
   function orderCard(g, i) {
-    var statuses = g.items.map(function (o) { return o.status; });
+    var statuses = g.items.map(function (o) { return o.status === '출고' ? '요청' : o.status; });
     var one = statuses.every(function (x) { return x === statuses[0]; }) ? statuses[0] : null;
     var sum = 0; g.items.forEach(function (o) { sum += o.price * o.qty; });
-    var step = one ? FLOW.indexOf(one) : -1;
-    var cancellable = one === '요청' && g.no;
+    var step = one === '수령' ? 1 : one === '요청' ? 0 : -1;
+    var waiting = one === '요청' && g.no;
     return h('article', { class: 'card rise', style: '--i:' + Math.min(i, 8) },
       h('div', { class: 'row' },
         h('div', null, h('div', { class: 'title' }, g.date + ' 신청'), h('div', { class: 'muted' }, g.no || '')),
-        one ? h('span', { class: 'badge ' + (STATUS_BADGE[one] || '') }, one) : h('span', { class: 'badge' }, '일부 처리')),
+        one ? h('span', { class: 'badge ' + (STATUS_BADGE[one] || '') }, STATUS_LABEL[one] || one) : h('span', { class: 'badge' }, '일부 수령')),
       one && one !== '취소' ? h('ol', { class: 'flow', 'aria-label': '진행 상태' }, FLOW.map(function (f, n) {
         return h('li', { class: n <= step ? 'on' : '' }, f);
       })) : null,
@@ -90,17 +91,29 @@
         return h('li', null,
           h('div', null, h('b', null, o.name), h('div', { class: 'muted' }, [o.code, o.color + ' / ' + o.size, o.qty + '개'].join(' · '))),
           h('div', { class: 'r' }, TS.won(o.price * o.qty),
-            !one ? h('span', { class: 'badge ' + (STATUS_BADGE[o.status] || '') }, o.status) : null));
+            !one ? h('span', { class: 'badge ' + (STATUS_BADGE[o.status] || '') }, STATUS_LABEL[o.status] || o.status) : null));
       })),
       h('div', { class: 'row foot-row' },
         h('span', { class: 'badge ' + (g.items[0].supportType === '지원' ? 'dark' : '') }, g.items[0].supportType || '—'),
         h('b', null, '정상가 합계 ' + TS.won(sum))),
-      cancellable ? h('div', { class: 'form-actions' },
-        h('button', { class: 'btn small ghost danger', type: 'button', onclick: function (e) { cancelOrder(g, e.currentTarget); } }, '신청 취소')) : null
+      waiting ? h('div', { class: 'form-actions' },
+        h('button', { class: 'btn small ghost danger', type: 'button', onclick: function (e) { cancelOrder(g, e.currentTarget); } }, '신청 취소'),
+        h('button', { class: 'btn small primary', type: 'button', onclick: function (e) { confirmReceived(g, e.currentTarget); } }, '받았어요')) : null
     );
   }
+  function confirmReceived(g, btn) {
+    if (!confirm('제품을 모두 받으셨나요?\n[확인]을 누르면 ' + g.no + ' 신청이 "수령 완료"로 바뀝니다.')) return;
+    btn.disabled = true;
+    TS.api('confirmReceived', { orderNo: g.no }).then(function () {
+      TS.toast('수령 완료로 바꿨습니다 ✓'); load(true);
+    }).catch(function (e) {
+      btn.disabled = false;
+      if (/알 수 없는 요청/.test(e.message)) TS.toast('서버가 아직 예전 버전입니다. 담당자에게 알려 주세요.', true);
+      else handleErr(e);
+    });
+  }
   function cancelOrder(g, btn) {
-    if (!confirm(g.no + ' 신청을 취소할까요?\n아직 출고 전인 신청만 취소할 수 있습니다.')) return;
+    if (!confirm(g.no + ' 신청을 취소할까요?')) return;
     btn.disabled = true;
     TS.api('cancelMyOrder', { orderNo: g.no }).then(function () {
       TS.toast('신청을 취소했습니다'); load(true);

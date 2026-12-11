@@ -11,7 +11,44 @@
   }
   var LS = store('localStorage'), SS = store('sessionStorage');
   function getJSON(s, k) { try { return s ? JSON.parse(s.getItem(k) || 'null') : null; } catch (e) { return null; } }
-  function setJSON(s, k, v) { try { if (s) s.setItem(k, JSON.stringify(v)); } catch (e) {} }
+  function setJSON(s, k, v) {
+    if (!s) return false;
+    try { s.setItem(k, JSON.stringify(v)); return true; }
+    catch (e) { try { s.removeItem(k); } catch (e2) {} return false; }   // 저장 공간 초과 → 반쯤 써진 값이 남지 않게
+  }
+
+  /**
+   * 큰 배열(제품 목록 등)을 작게 저장: 키 이름을 한 번만 적고(열 방식),
+   * 바로 윗줄과 같은 값(같은 제품의 사이즈별 줄)은 표시만 남깁니다. 보통 크기가 1/4~1/6로 줄어듭니다.
+   */
+  var SAME = '\u0001';
+  function pack(arr) {
+    if (!Array.isArray(arr) || arr.length < 50 || typeof arr[0] !== 'object' || arr[0] === null) return arr;
+    var keys = [], seen = {};
+    arr.forEach(function (o) { Object.keys(o).forEach(function (k) { if (!seen[k]) { seen[k] = 1; keys.push(k); } }); });
+    var prev = [];
+    var rows = arr.map(function (o) {
+      return keys.map(function (k, i) {
+        var v = o[k] === undefined ? null : o[k];
+        if (v !== null && v === prev[i]) return SAME;
+        prev[i] = v; return v;
+      });
+    });
+    return { __packed: 1, keys: keys, rows: rows };
+  }
+  function unpack(v) {
+    if (!v || !v.__packed) return v;
+    var prev = [];
+    return v.rows.map(function (r) {
+      var o = {};
+      v.keys.forEach(function (k, i) {
+        var x = r[i] === SAME ? prev[i] : r[i];
+        prev[i] = x;
+        if (x !== null && x !== undefined) o[k] = x;
+      });
+      return o;
+    });
+  }
   function del(s, k) { try { if (s) s.removeItem(k); } catch (e) {} }
 
   // ── 세션: "로그인 유지"를 고르면 이 기기에 6시간 보관, 아니면 탭을 닫을 때 사라짐 ──
@@ -65,9 +102,22 @@
     peek: function (action, maxAge) {
       var k = Cache.key(action); if (!k) return null;
       var c = getJSON(PRIVATE[action] ? SS : LS, k);
-      return c && (Date.now() - c.t) < (maxAge || 864e5) ? c.v : null;
+      return c && (Date.now() - c.t) < (maxAge || 864e5) ? unpack(c.v) : null;
     },
-    put: function (action, v) { var k = Cache.key(action); if (k) setJSON(PRIVATE[action] ? SS : LS, k, { t: Date.now(), v: v }); },
+    age: function (action) {
+      var k = Cache.key(action); if (!k) return Infinity;
+      var c = getJSON(PRIVATE[action] ? SS : LS, k);
+      return c ? Date.now() - c.t : Infinity;
+    },
+    put: function (action, v) {
+      var k = Cache.key(action); if (!k) return;
+      var s = PRIVATE[action] ? SS : LS;
+      if (!setJSON(s, k, { t: Date.now(), v: pack(v) })) {
+        // 그래도 넘치면 오래된 다른 캐시를 비우고 한 번 더
+        try { for (var i = s.length - 1; i >= 0; i--) { var kk = s.key(i); if (/^tsc_/.test(kk) && kk !== k) s.removeItem(kk); } } catch (e) {}
+        setJSON(s, k, { t: Date.now(), v: pack(v) });
+      }
+    },
     drop: function (action) { var k = Cache.key(action); if (k) { del(SS, k); del(LS, k); } },
     clearPrivate: function () {
       [SS, LS].forEach(function (s) {

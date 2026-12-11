@@ -3,71 +3,148 @@
   'use strict';
   var $ = TS.$, h = TS.h, data = null, races = [];
   var s = TS.Session.get();
-  if (!s || s.role !== 'athlete') { location.replace('login.html'); return; }
+  if (!s || s.role !== 'athlete') { location.replace('login.html?next=' + encodeURIComponent('athlete.html' + location.search + location.hash)); return; }
+
+  var params = new URLSearchParams(location.search);
+  var pendingRace = params.get('addRace');             // 대회 일정에서 "+ 참가 예정"으로 들어온 경우
 
   $('#logoutBtn').addEventListener('click', function () { TS.logout('index.html'); });
   TS.tabs(document.querySelector('.tabs'));
-  TS.loadRaces().then(function (d) { races = d.races; }).catch(function () {});
+  TS.loadRaces().then(function (d) { races = d.races; openPendingRace(); }).catch(function () {});
 
-  function load() {
-    return TS.api('me').then(function (d) {
-      data = d;
-      $('#hello').textContent = d.profile.name + ' 선수';
-      $('#subline').textContent = d.profile.id + (d.profile.discipline ? ' · ' + d.profile.discipline : '');
-      renderOrders(); renderLimits(); renderResults(); renderEntries();
-    }).catch(handleErr);
+  ['#ordersBox', '#limitsBox', '#resultsBox', '#entriesBox'].forEach(function (id) { TS.skeleton($(id), 2); });
+
+  /** 캐시가 있으면 즉시 그리고, 서버 응답이 오면 다시 그립니다. */
+  function load(force) {
+    if (force) TS.Cache.drop('me');
+    return TS.cached('me', { maxAge: 6 * 3600 * 1000, onData: function (d) { data = d; renderAll(); } })
+      .then(function () { openPendingRace(); TS.prefetch('products', 3 * 60 * 1000); })
+      .catch(handleErr);
   }
-  function handleErr(e) {
-    TS.toast(e.message, true);
-    if (e.auth) setTimeout(function () { location.replace('login.html'); }, 1200);
+  function handleErr(e) { if (!TS.handleAuth(e)) TS.toast(e.message, true); }
+
+  function renderAll() {
+    $('#hello').textContent = data.profile.name + ' 선수';
+    $('#subline').textContent = data.profile.id + (data.profile.discipline ? ' · ' + data.profile.discipline : '');
+    renderSummary(); renderOrders(); renderLimits(); renderResults(); renderEntries();
+    // 첫 화면에서만 카드가 차례로 떠오르고, 이후 새로고침 때는 깜빡이지 않게
+    if (!document.body.classList.contains('settled')) setTimeout(function () { document.body.classList.add('settled'); }, 700);
   }
 
-  // ── 주문 내역 ──
+  function activeContracts() {
+    var today = TS.todayKST();
+    return data.contracts.filter(function (c) { return c.start <= today && c.end >= today; });
+  }
+
+  // ── 한눈에 보기 ──
+  function renderSummary() {
+    var act = activeContracts(), remain = 0, limit = 0;
+    act.forEach(function (c) { remain += c.remaining; limit += c.limit; });
+    var open = {}; data.orders.forEach(function (o) { if (o.status === '요청' || o.status === '출고') open[o.orderNo || o.receivedAt] = true; });
+    var today = TS.todayKST();
+    var next = data.entries.filter(function (e) { return e.date >= today; }).sort(function (a, b) { return a.date < b.date ? -1 : 1; })[0];
+    var box = TS.clear($('#summary'));
+    [
+      [act.length ? TS.won(remain) : '—', act.length ? '잔여 한도 (진행 중 계약)' : '진행 중인 계약 없음', remain < 0, 'limits'],
+      [Object.keys(open).length + '건', '처리 중인 신청', false, 'orders'],
+      [next ? TS.dday(next.date) : '—', next ? next.name : '다가오는 대회 없음', false, 'entries']
+    ].forEach(function (x, i) {
+      box.appendChild(h('a', { class: 'stat rise' + (x[2] ? ' alert' : ''), href: '#' + x[3], style: '--i:' + i,
+        onclick: function (e) { e.preventDefault(); document.querySelector('[data-tab="' + x[3] + '"]').click(); } },
+        h('div', { class: 'n' }, x[0]), h('div', { class: 'l' }, x[1])));
+    });
+  }
+
+  // ── 주문 내역 (접수번호별로 묶음) ──
   var STATUS_BADGE = { '요청': '', '출고': 'accent', '수령': 'ok', '취소': 'danger' };
+  var FLOW = ['요청', '출고', '수령'];
   function renderOrders() {
-    var box = TS.clear($('#ordersBox')); box.className = 'list';
-    var orders = data.orders.slice().sort(function (a, b) { return a.receivedAt < b.receivedAt ? 1 : -1; });
-    if (!orders.length) { box.appendChild(h('div', { class: 'empty' }, '주문 내역이 없습니다. 상단의 [제품 신청]에서 신청할 수 있습니다.')); return; }
-    orders.forEach(function (o) {
-      box.appendChild(h('article', { class: 'card' },
-        h('div', { class: 'row' },
-          h('div', null, h('div', { class: 'title' }, o.name), h('div', { class: 'muted' }, o.date + ' · ' + o.code)),
-          h('span', { class: 'badge ' + (STATUS_BADGE[o.status] || '') }, o.status)),
-        h('div', { class: 'meta' },
-          h('span', null, '컬러 ', h('b', null, o.color)), h('span', null, '사이즈 ', h('b', null, o.size)),
-          h('span', null, '수량 ', h('b', null, o.qty)), h('span', null, '정상가 ', h('b', null, TS.won(o.price))),
-          h('span', { class: 'badge ' + (o.supportType === '지원' ? 'dark' : '') }, o.supportType || '—'))
-      ));
+    var box = TS.clear($('#ordersBox'));
+    var groups = {}, order = [];
+    data.orders.forEach(function (o) {
+      var k = o.orderNo || o.receivedAt;
+      if (!groups[k]) { groups[k] = { no: o.orderNo, date: o.date, at: o.receivedAt, items: [] }; order.push(k); }
+      groups[k].items.push(o);
+    });
+    var list = order.map(function (k) { return groups[k]; }).sort(function (a, b) { return a.at < b.at ? 1 : -1; });
+    if (!list.length) {
+      box.appendChild(h('div', { class: 'empty' }, '주문 내역이 없습니다. ', h('a', { href: 'order.html' }, '제품 신청하기 →')));
+      return;
+    }
+    list.forEach(function (g, i) { box.appendChild(orderCard(g, i)); });
+  }
+  function orderCard(g, i) {
+    var statuses = g.items.map(function (o) { return o.status; });
+    var one = statuses.every(function (x) { return x === statuses[0]; }) ? statuses[0] : null;
+    var sum = 0; g.items.forEach(function (o) { sum += o.price * o.qty; });
+    var step = one ? FLOW.indexOf(one) : -1;
+    var cancellable = one === '요청' && g.no;
+    return h('article', { class: 'card rise', style: '--i:' + Math.min(i, 8) },
+      h('div', { class: 'row' },
+        h('div', null, h('div', { class: 'title' }, g.date + ' 신청'), h('div', { class: 'muted' }, g.no || '')),
+        one ? h('span', { class: 'badge ' + (STATUS_BADGE[one] || '') }, one) : h('span', { class: 'badge' }, '일부 처리')),
+      one && one !== '취소' ? h('ol', { class: 'flow', 'aria-label': '진행 상태' }, FLOW.map(function (f, n) {
+        return h('li', { class: n <= step ? 'on' : '' }, f);
+      })) : null,
+      h('ul', { class: 'lines' }, g.items.map(function (o) {
+        return h('li', null,
+          h('div', null, h('b', null, o.name), h('div', { class: 'muted' }, [o.code, o.color + ' / ' + o.size, o.qty + '개'].join(' · '))),
+          h('div', { class: 'r' }, TS.won(o.price * o.qty),
+            !one ? h('span', { class: 'badge ' + (STATUS_BADGE[o.status] || '') }, o.status) : null));
+      })),
+      h('div', { class: 'row foot-row' },
+        h('span', { class: 'badge ' + (g.items[0].supportType === '지원' ? 'dark' : '') }, g.items[0].supportType || '—'),
+        h('b', null, '정상가 합계 ' + TS.won(sum))),
+      cancellable ? h('div', { class: 'form-actions' },
+        h('button', { class: 'btn small ghost danger', type: 'button', onclick: function (e) { cancelOrder(g, e.currentTarget); } }, '신청 취소')) : null
+    );
+  }
+  function cancelOrder(g, btn) {
+    if (!confirm(g.no + ' 신청을 취소할까요?\n아직 출고 전인 신청만 취소할 수 있습니다.')) return;
+    btn.disabled = true;
+    TS.api('cancelMyOrder', { orderNo: g.no }).then(function () {
+      TS.toast('신청을 취소했습니다'); load(true);
+    }).catch(function (e) {
+      btn.disabled = false;
+      if (/알 수 없는 요청/.test(e.message)) TS.toast('지금은 화면에서 취소할 수 없습니다. 담당자에게 취소를 요청해 주세요.', true);
+      else handleErr(e);
     });
   }
 
   // ── 잔여 한도 ──
   function renderLimits() {
-    var box = TS.clear($('#limitsBox')); box.className = 'list cols2';
+    var box = TS.clear($('#limitsBox')), today = TS.todayKST();
     if (!data.contracts.length) { box.appendChild(h('div', { class: 'empty' }, '등록된 계약이 없습니다.')); return; }
-    data.contracts.forEach(function (c) {
+    var list = data.contracts.slice().sort(function (a, b) {
+      var aa = a.end >= today ? 0 : 1, bb = b.end >= today ? 0 : 1;
+      return aa - bb || (a.start < b.start ? 1 : -1);
+    });
+    list.forEach(function (c, i) {
       var level = c.rate > 1 ? 'danger' : c.rate >= 0.8 ? 'warn' : '';
-      box.appendChild(h('article', { class: 'card' },
-        h('div', { class: 'row' }, h('div', { class: 'title' }, c.name), h('span', { class: 'badge ' + level }, '사용률 ' + TS.pct(c.rate))),
+      var ended = c.end < today, notYet = c.start > today;
+      var meter = h('span', { style: 'width:0' });
+      box.appendChild(h('article', { class: 'card rise' + (ended ? ' dim' : ''), style: '--i:' + i },
+        h('div', { class: 'row' }, h('div', { class: 'title' }, c.name),
+          h('span', { class: 'badge ' + (ended ? '' : level) }, ended ? '종료' : notYet ? '시작 전' : '사용률 ' + TS.pct(c.rate))),
         h('div', { class: 'muted' }, '계약 기간 ' + c.start + ' ~ ' + c.end),
-        h('div', { class: 'meter ' + level, role: 'progressbar', 'aria-valuemin': 0, 'aria-valuemax': 100, 'aria-valuenow': Math.round(c.rate * 100), 'aria-label': c.name + ' 사용률' },
-          h('span', { style: 'width:' + Math.min(100, Math.round(c.rate * 100)) + '%' })),
+        h('div', { class: 'meter ' + level, role: 'progressbar', 'aria-valuemin': 0, 'aria-valuemax': 100, 'aria-valuenow': Math.round(c.rate * 100), 'aria-label': c.name + ' 사용률' }, meter),
         h('div', { class: 'amounts' },
           h('div', null, h('span', null, '지원 한도'), h('b', null, TS.won(c.limit))),
           h('div', null, h('span', null, '사용액'), h('b', null, TS.won(c.used))),
           h('div', null, h('span', null, '잔여 한도'), h('b', { style: c.remaining < 0 ? 'color:var(--danger)' : '' }, TS.won(c.remaining))))
       ));
+      requestAnimationFrame(function () { requestAnimationFrame(function () { meter.style.width = Math.min(100, Math.round(c.rate * 100)) + '%'; }); });
     });
     box.appendChild(h('p', { class: 'muted', style: 'grid-column:1/-1' }, '사용액 = 계약 기간 안에 신청한 "지원" 주문의 정상가 × 수량 합계 (취소 제외)'));
   }
 
   // ── 대회 기록 ──
   function renderResults() {
-    var box = TS.clear($('#resultsBox')); box.className = 'list cols2';
+    var box = TS.clear($('#resultsBox'));
     var list = data.results.slice().sort(function (a, b) { return a.date < b.date ? 1 : -1; });
-    if (!list.length) { box.appendChild(h('div', { class: 'empty' }, '아직 입력한 기록이 없습니다.')); return; }
-    list.forEach(function (r) {
-      box.appendChild(h('article', { class: 'card' },
+    if (!list.length) { box.appendChild(h('div', { class: 'empty' }, '아직 입력한 기록이 없습니다. 대회를 마치면 [기록 추가]로 남겨 주세요.')); return; }
+    list.forEach(function (r, i) {
+      box.appendChild(h('article', { class: 'card rise', style: '--i:' + Math.min(i, 8) },
         h('div', { class: 'row' },
           h('div', null, h('div', { class: 'title' }, r.name), h('div', { class: 'muted' }, r.date + ' · ' + r.distance)),
           h('div', { class: 'title', style: 'font-variant-numeric:tabular-nums' }, r.time)),
@@ -82,6 +159,14 @@
     });
   }
 
+  /** "31245" · "3:12:45" · "3.12.45" → "03:12:45" */
+  function normTime(v) {
+    var t = String(v || '').trim().replace(/[.\s시분초h'"m]+/gi, ':').replace(/:+$/, '');
+    if (/^\d{5,6}$/.test(t)) t = t.padStart(6, '0').replace(/^(\d\d)(\d\d)(\d\d)$/, '$1:$2:$3');
+    var m = t.match(/^(\d{1,3}):(\d{1,2}):(\d{1,2})$/);
+    return m ? (m[1].length < 2 ? '0' + m[1] : m[1]) + ':' + ('0' + m[2]).slice(-2) + ':' + ('0' + m[3]).slice(-2) : String(v || '').trim();
+  }
+
   function editResult(r) {
     r = r || {};
     TS.modalForm({
@@ -90,32 +175,47 @@
         { name: 'name', label: '대회명', required: true, value: r.name },
         { name: 'date', label: '일자', type: 'date', required: true, value: r.date },
         { name: 'distance', label: '종목·거리', required: true, value: r.distance, hint: '예: 트레일 50K, 풀코스' },
-        { name: 'time', label: '기록 (hh:mm:ss)', required: true, value: r.time, attrs: { inputmode: 'numeric', placeholder: '03:12:45' },
-          validate: function (v) { return /^\d{1,3}:[0-5]\d:[0-5]\d$/.test(v) ? '' : 'hh:mm:ss 형식으로 입력하세요. (예: 03:12:45)'; } },
+        { name: 'time', label: '기록', required: true, value: r.time, normalize: normTime, hint: '예: 03:12:45 (숫자만 031245 로 입력해도 됩니다)',
+          attrs: { inputmode: 'numeric', placeholder: '03:12:45' },
+          validate: function (v) { return /^\d{1,3}:[0-5]\d:[0-5]\d$/.test(v) ? '' : '시:분:초 형식으로 입력하세요. (예: 03:12:45)'; } },
         { name: 'rankOverall', label: '전체 순위', type: 'number', value: r.rankOverall, attrs: { min: 1, inputmode: 'numeric' } },
         { name: 'rankCategory', label: '부문 순위', type: 'number', value: r.rankCategory, attrs: { min: 1, inputmode: 'numeric' } },
         { name: 'note', label: '비고', type: 'textarea', value: r.note }
       ],
       onSubmit: function (v) { v.id = r.id; return TS.api('saveResult', v); }
-    }).then(function (res) { if (res) { TS.toast('저장했습니다 ✓'); load(); } });
+    }).then(function (res) { if (res) { TS.toast('저장했습니다 ✓'); load(true); } });
   }
 
-  // ── 참가 예정 대회 ──
+  // ── 참가 예정 대회 (다가오는 / 지난 대회) ──
   function renderEntries() {
-    var box = TS.clear($('#entriesBox')); box.className = 'list cols2';
+    var box = TS.clear($('#entriesBox')), today = TS.todayKST();
     var list = data.entries.slice().sort(function (a, b) { return a.date < b.date ? -1 : 1; });
-    if (!list.length) { box.appendChild(h('div', { class: 'empty' }, '참가 예정 대회가 없습니다.')); return; }
-    list.forEach(function (e) {
-      box.appendChild(h('article', { class: 'card' },
-        h('div', { class: 'row' },
-          h('div', null, h('div', { class: 'title' }, e.name), h('div', { class: 'muted' }, [e.date, e.place, e.distance].filter(Boolean).join(' · '))),
-          h('span', { class: 'badge ' + (e.confirmed ? 'ok' : 'warn') }, e.confirmed ? '참가 확정' : '미확정')),
-        e.memo ? h('div', { class: 'notice' }, '지원 요청: ' + e.memo) : null,
-        h('div', { class: 'form-actions' },
-          h('button', { class: 'btn small ghost', type: 'button', onclick: function () { editEntry(e); } }, '수정'),
-          h('button', { class: 'btn small danger', type: 'button', onclick: function () { remove('deleteEntry', e.id, e.name); } }, '삭제'))
-      ));
-    });
+    if (!list.length) { box.appendChild(h('div', { class: 'empty', style: 'margin-top:16px' }, '참가 예정 대회가 없습니다. [대회 목록에서 추가]를 눌러 보세요.')); return; }
+    var up = list.filter(function (e) { return e.date >= today; }), past = list.filter(function (e) { return e.date < today; }).reverse();
+    if (up.length) box.appendChild(h('div', { class: 'list cols2' }, up.map(function (e, i) { return entryCard(e, i, false); })));
+    if (past.length) {
+      box.appendChild(h('h2', null, '지난 대회 ', h('span', { class: 'muted' }, '기록을 남겨 주세요')));
+      box.appendChild(h('div', { class: 'list cols2' }, past.map(function (e, i) { return entryCard(e, i, true); })));
+    }
+  }
+  function hasResult(e) {
+    return data.results.some(function (r) { return r.date === e.date && r.name.replace(/\s+/g, '') === e.name.replace(/\s+/g, ''); });
+  }
+  function entryCard(e, i, past) {
+    var done = past && hasResult(e);
+    return h('article', { class: 'card rise', style: '--i:' + Math.min(i, 8) },
+      h('div', { class: 'row' },
+        h('div', null, h('div', { class: 'title' }, e.name), h('div', { class: 'muted' }, [e.date, e.place, e.distance].filter(Boolean).join(' · '))),
+        past ? h('span', { class: 'badge ' + (done ? 'ok' : 'warn') }, done ? '기록 입력됨' : '기록 미입력')
+             : h('span', { class: 'badge-stack' }, h('span', { class: 'badge dark' }, TS.dday(e.date)), h('span', { class: 'badge ' + (e.confirmed ? 'ok' : 'warn') }, e.confirmed ? '참가 확정' : '미확정'))),
+      e.memo ? h('div', { class: 'notice' }, '지원 요청: ' + e.memo) : null,
+      h('div', { class: 'form-actions' },
+        past && !done ? h('button', { class: 'btn small primary', type: 'button', onclick: function () {
+          editResult({ name: e.name, date: e.date, distance: e.distance });
+        } }, '기록 입력') : null,
+        h('button', { class: 'btn small ghost', type: 'button', onclick: function () { editEntry(e); } }, '수정'),
+        h('button', { class: 'btn small danger', type: 'button', onclick: function () { remove('deleteEntry', e.id, e.name); } }, '삭제'))
+    );
   }
 
   function editEntry(e) {
@@ -126,34 +226,51 @@
         { name: 'name', label: '대회명', required: true, value: e.name },
         { name: 'date', label: '일자', type: 'date', required: true, value: e.date },
         { name: 'place', label: '장소', value: e.place, hint: '예: 대한민국 · 제주' },
-        { name: 'distance', label: '종목·거리', required: true, value: e.distance },
+        { name: 'distance', label: '종목·거리', required: true, value: e.distance, type: e.options && e.options.length > 1 ? 'select' : 'text',
+          options: e.options },
         { name: 'confirmed', label: '참가 확정', type: 'checkbox', value: e.confirmed },
         { name: 'memo', label: '필요한 지원 요청 메모', type: 'textarea', value: e.memo, hint: '예: 참가비 지원, 장비, 숙박 등' }
       ],
       onSubmit: function (v) { v.id = e.id; v.raceId = e.raceId || ''; return TS.api('saveEntry', v); }
-    }).then(function (res) { if (res) { TS.toast('저장했습니다 ✓'); load(); } });
+    }).then(function (res) { if (res) { TS.toast('저장했습니다 ✓'); load(true); } });
+  }
+  function entryFromRace(r) {
+    return { raceId: r.id, name: r.name, date: r.date, place: [r.country, r.city].filter(Boolean).join(' · '),
+             distance: (r.distances || [])[0] || '', options: r.distances || [] };
   }
 
   function pickRace() {
     if (!races.length) { TS.toast('불러온 대회 일정이 없습니다. 직접 입력해 주세요.', true); return; }
+    var taken = {}; (data ? data.entries : []).forEach(function (e) { if (e.raceId) taken[e.raceId] = true; });
     TS.modalForm({
       title: '대회 목록에서 선택',
       submitLabel: '다음',
       fields: [{ name: 'raceId', label: '대회', type: 'select', required: true,
-        options: [{ value: '', label: '대회를 선택하세요' }].concat(races.map(function (r) {
-          return { value: r.id, label: r.date + ' · ' + r.name + ' (' + [r.country, r.city].filter(Boolean).join(' ') + ')' };
+        options: [{ value: '', label: '대회를 선택하세요' }].concat(races.filter(function (r) { return !taken[r.id]; }).map(function (r) {
+          return { value: r.id, label: r.date.slice(5).replace('-', '/') + ' · ' + r.name + ' (' + [r.country, r.city].filter(Boolean).join(' ') + ')' };
         })) }],
       onSubmit: function (v) { return v; }
     }).then(function (v) {
       if (!v) return;
       var r = races.filter(function (x) { return x.id === v.raceId; })[0];
-      editEntry({ raceId: r.id, name: r.name, date: r.date, place: [r.country, r.city].filter(Boolean).join(' · '), distance: (r.distances || [])[0] || '' });
+      if (r) editEntry(entryFromRace(r));
     });
+  }
+
+  /** 대회 일정 화면에서 넘어온 대회를 바로 입력 창으로 */
+  function openPendingRace() {
+    if (!pendingRace || !data || !races.length) return;
+    var id = pendingRace; pendingRace = null;
+    setTimeout(function () { try { history.replaceState(null, '', 'athlete.html#entries'); } catch (x) {} }, 800);
+    var r = races.filter(function (x) { return x.id === id; })[0];
+    if (!r) return;
+    if (data.entries.some(function (e) { return e.raceId === id; })) { TS.toast('이미 참가 예정에 있는 대회입니다.'); return; }
+    editEntry(entryFromRace(r));
   }
 
   function remove(action, id, name) {
     if (!confirm('"' + name + '" 항목을 삭제할까요?')) return;
-    TS.api(action, { id: id }).then(function () { TS.toast('삭제했습니다'); load(); }).catch(handleErr);
+    TS.api(action, { id: id }).then(function () { TS.toast('삭제했습니다'); load(true); }).catch(handleErr);
   }
 
   $('#addResult').addEventListener('click', function () { editResult(); });

@@ -1,0 +1,486 @@
+{
+  "lastUpdated": "2026-12-09",
+  "schemaVersion": 1,
+  "races": [
+    {
+      "id": "2027-kuma-newyear-geumsan",
+      "name": "2027 전마협 새해 동계 마라톤",
+      "date": "2027-01-10",
+      "region": "domestic",
+      "country": "대한민국",
+      "city": "충남 금산",
+      "type": "road",
+      "distances": [
+        "하프",
+        "10K",
+        "5K"
+      ],
+      "registration": {
+        "start": "2026-10-12",
+        "end": "2026-12-30"
+      },
+      "url": "",
+      "source": "네이버",
+      "status": "미확정",
+      "updatedAt": "2026-12-09"
+    },
+    {
+      "id": "2027-yeosu-ocean",
+      "name": "제21회 여수해양마라톤",
+      "date": "2027-01-10",
+      "region": "domestic",
+      "country": "대한민국",
+      "city": "전남 여수",
+      "type": "road",
+      "distances": [
+        "풀코스",
+        "하프",
+        "10K",
+        "5K"
+      ],
+      "registration": null,
+      "url": "",
+      "source": "네이버",
+      "status": "미확정",
+      "updatedAt": "2026-12-09"
+    },
+    {
+      "id": "2027-polarbear",
+      "name": "2027 북극곰 마라톤",
+      "date": "2027-01-23",
+      "region": "domestic",
+      "country": "대한민국",
+      "city": "서울",
+      "type": "road",
+      "distances": [
+        "하프",
+        "10K",
+        "5K"
+      ],
+      "registration": null,
+      "url": "",
+      "source": "네이버",
+      "status": "미확정",
+      "updatedAt": "2026-12-09"
+    },
+    {
+      "id": "2027-miryang-arirang",
+      "name": "제23회 밀양아리랑마라톤",
+      "date": "2027-02-20",
+      "region": "domestic",
+      "country": "대한민국",
+      "city": "경남 밀양",
+      "type": "road",
+      "distances": [
+        "하프",
+        "10K",
+        "5K"
+      ],
+      "registration": null,
+      "url": "",
+      "source": "네이버",
+      "status": "미확정",
+      "updatedAt": "2026-12-09"
+    },
+    {
+      "id": "2027-hopedream-winter",
+      "name": "희망드림 제24회 동계마라톤대회",
+      "date": "2027-02-27",
+      "region": "domestic",
+      "country": "대한민국",
+      "city": "서울 여의도",
+      "type": "road",
+      "distances": [
+        "32K",
+        "하프",
+        "10K",
+        "5K"
+      ],
+      "registration": {
+        "start": "2026-11-12",
+        "end": "2027-01-10"
+      },
+      "url": "",
+      "source": "네이버",
+      "status": "미확정",
+      "updatedAt": "2026-12-09"
+    },
+    {
+      "id": "2027-daegu-marathon",
+      "name": "2027 대구마라톤",
+      "date": "2027-02-28",
+      "region": "domestic",
+      "country": "대한민국",
+      "city": "대구",
+      "type": "road",
+      "distances": [
+        "풀코스",
+        "10K",
+        "5K"
+      ],
+      "registration": {
+        "start": "2026-10-12",
+        "end": "2026-11-01"
+      },
+      "url": "",
+      "source": "네이버",
+      "status": "확정",
+      "updatedAt": "2026-12-09"
+    },
+    {
+      "id": "2027-seoul-marathon",
+      "name": "2027 서울마라톤 (제97회 동아마라톤)",
+      "date": "2027-03-21",
+      "region": "domestic",
+      "country": "대한민국",
+      "city": "서울",
+      "type": "road",
+      "distances": [
+        "풀코스",
+        "10K"
+      ],
+      "registration": null,
+      "url": "",
+      "source": "네이버",
+      "status": "확정",
+      "updatedAt": "2026-12-09"
+    },
+    {
+      "id": "2027-tokyo-marathon",
+      "name": "Tokyo Marathon 2027",
+      "date": "2027-03-07",
+      "region": "overseas",
+      "country": "일본",
+      "city": "도쿄",
+      "type": "road",
+      "distances": [
+        "풀코스"
+      ],
+      "registration": {
+        "start": "2026-08-14",
+        "end": "2026-08-28"
+      },
+      "url": "https://www.marathon.tokyo/en/",
+      "source": "구글",
+      "status": "확정",
+      "updatedAt": "2026-12-09"
+    },
+    {
+      "id": "2027-boston-marathon",
+      "name": "Boston Marathon 2027",
+      "date": "2027-04-19",
+      "region": "overseas",
+      "country": "미국",
+      "city": "보스턴",
+      "type": "road",
+      "distances": [
+        "풀코스"
+      ],
+      "registration": {
+        "start": "2026-09-14",
+        "end": "2026-09-18"
+      },
+      "url": "https://www.baa.org/",
+      "source": "구글",
+      "status": "확정",
+      "updatedAt": "2026-12-09"
+    },
+    {
+      "id": "2027-london-marathon",
+      "name": "TCS London Marathon 2027",
+      "date": "2027-04-24",
+      "region": "overseas",
+      "country": "영국",
+      "city": "런던",
+      "type": "road",
+      "distances": [
+        "풀코스"
+      ],
+      "registration": null,
+      "url": "https://www.tcslondonmarathon.com",
+      "source": "구글",
+      "status": "확정",
+      "updatedAt": "2026-12-09",
+      "endDate": "2027-04-25"
+    },
+    {
+      "id": "2027-capetown-marathon",
+      "name": "Cape Town Marathon 2027",
+      "date": "2027-05-23",
+      "region": "overseas",
+      "country": "남아프리카공화국",
+      "city": "케이프타운",
+      "type": "road",
+      "distances": [
+        "풀코스"
+      ],
+      "registration": null,
+      "url": "",
+      "source": "구글",
+      "status": "미확정",
+      "updatedAt": "2026-12-09"
+    },
+    {
+      "id": "2027-sydney-marathon",
+      "name": "Sydney Marathon 2027",
+      "date": "2027-08-29",
+      "region": "overseas",
+      "country": "호주",
+      "city": "시드니",
+      "type": "road",
+      "distances": [
+        "풀코스"
+      ],
+      "registration": null,
+      "url": "",
+      "source": "구글",
+      "status": "미확정",
+      "updatedAt": "2026-12-09"
+    },
+    {
+      "id": "2027-berlin-marathon",
+      "name": "Berlin Marathon 2027",
+      "date": "2027-09-26",
+      "region": "overseas",
+      "country": "독일",
+      "city": "베를린",
+      "type": "road",
+      "distances": [
+        "풀코스"
+      ],
+      "registration": null,
+      "url": "",
+      "source": "구글",
+      "status": "미확정",
+      "updatedAt": "2026-12-09"
+    },
+    {
+      "id": "2027-hk100",
+      "name": "Hong Kong 100 Ultra Trail 2027",
+      "date": "2027-01-21",
+      "region": "overseas",
+      "country": "홍콩",
+      "city": "사이쿵 (Pak Tam Chung)",
+      "type": "trail",
+      "distances": [
+        "100K",
+        "53K"
+      ],
+      "registration": null,
+      "url": "https://hk100ultra.com/",
+      "source": "구글",
+      "status": "미확정",
+      "updatedAt": "2026-12-09",
+      "endDate": "2027-01-24"
+    },
+    {
+      "id": "2027-tarawera",
+      "name": "Tarawera Ultra-Trail by UTMB",
+      "date": "2027-02-13",
+      "region": "overseas",
+      "country": "뉴질랜드",
+      "city": "로토루아",
+      "type": "trail",
+      "distances": [
+        "100M",
+        "100K",
+        "50K",
+        "20K"
+      ],
+      "registration": null,
+      "url": "https://utmb.world/open-registrations",
+      "source": "구글",
+      "status": "확정",
+      "updatedAt": "2026-12-09",
+      "endDate": "2027-02-14"
+    },
+    {
+      "id": "2027-puerto-vallarta",
+      "name": "Puerto Vallarta México by UTMB",
+      "date": "2027-03-05",
+      "region": "overseas",
+      "country": "멕시코",
+      "city": "산세바스티안델오에스테",
+      "type": "trail",
+      "distances": [],
+      "registration": null,
+      "url": "",
+      "source": "구글",
+      "status": "미확정",
+      "updatedAt": "2026-12-09",
+      "endDate": "2027-03-06"
+    },
+    {
+      "id": "2027-chianti",
+      "name": "Chianti Ultra Trail by UTMB",
+      "date": "2027-03-18",
+      "region": "overseas",
+      "country": "이탈리아",
+      "city": "라다 인 키안티",
+      "type": "trail",
+      "distances": [
+        "100M",
+        "100K",
+        "50K",
+        "20K"
+      ],
+      "registration": null,
+      "url": "https://utmb.world/open-registrations",
+      "source": "구글",
+      "status": "확정",
+      "updatedAt": "2026-12-09",
+      "endDate": "2027-03-21"
+    },
+    {
+      "id": "2027-canyons",
+      "name": "HOKA Canyons Endurance Runs by UTMB",
+      "date": "2027-04-22",
+      "region": "overseas",
+      "country": "미국",
+      "city": "캘리포니아 오번",
+      "type": "trail",
+      "distances": [
+        "100M",
+        "100K",
+        "50K",
+        "25K"
+      ],
+      "registration": null,
+      "url": "https://canyons.utmb.world/runners/registration",
+      "source": "구글",
+      "status": "확정",
+      "updatedAt": "2026-12-09",
+      "endDate": "2027-04-25"
+    },
+    {
+      "id": "2027-uta",
+      "name": "HOKA Ultra-Trail Australia by UTMB",
+      "date": "2027-05-13",
+      "region": "overseas",
+      "country": "호주",
+      "city": "카툼바",
+      "type": "trail",
+      "distances": [],
+      "registration": null,
+      "url": "https://utmb.world/open-registrations",
+      "source": "구글",
+      "status": "확정",
+      "updatedAt": "2026-12-09",
+      "endDate": "2027-05-16"
+    },
+    {
+      "id": "2027-snowdonia",
+      "name": "Ultra-Trail Snowdonia by UTMB",
+      "date": "2027-05-14",
+      "region": "overseas",
+      "country": "영국",
+      "city": "돌위델란",
+      "type": "trail",
+      "distances": [],
+      "registration": null,
+      "url": "",
+      "source": "구글",
+      "status": "미확정",
+      "updatedAt": "2026-12-09",
+      "endDate": "2027-05-16"
+    },
+    {
+      "id": "2027-mozart100",
+      "name": "mozart 100 by UTMB",
+      "date": "2027-06-05",
+      "region": "overseas",
+      "country": "오스트리아",
+      "city": "푸슐암제",
+      "type": "trail",
+      "distances": [
+        "100M",
+        "100K",
+        "50K",
+        "20K"
+      ],
+      "registration": null,
+      "url": "https://utmb.world/open-registrations",
+      "source": "구글",
+      "status": "확정",
+      "updatedAt": "2026-12-09"
+    },
+    {
+      "id": "2027-chattanooga",
+      "name": "Ultra Trail Chattanooga by UTMB",
+      "date": "2027-06-04",
+      "region": "overseas",
+      "country": "미국",
+      "city": "채터누가",
+      "type": "trail",
+      "distances": [],
+      "registration": null,
+      "url": "",
+      "source": "구글",
+      "status": "미확정",
+      "updatedAt": "2026-12-09",
+      "endDate": "2027-06-06"
+    },
+    {
+      "id": "2027-andorra",
+      "name": "Trail 100 Andorra by UTMB",
+      "date": "2027-06-10",
+      "region": "overseas",
+      "country": "안도라",
+      "city": "오르디노",
+      "type": "trail",
+      "distances": [
+        "100M",
+        "100K",
+        "50K",
+        "20K"
+      ],
+      "registration": null,
+      "url": "https://utmb.world/open-registrations",
+      "source": "구글",
+      "status": "확정",
+      "updatedAt": "2026-12-09",
+      "endDate": "2027-06-13"
+    },
+    {
+      "id": "2027-lavaredo",
+      "name": "La Sportiva Lavaredo Ultra Trail by UTMB",
+      "date": "2027-06-23",
+      "region": "overseas",
+      "country": "이탈리아",
+      "city": "코르티나담페초",
+      "type": "trail",
+      "distances": [
+        "100M",
+        "100K",
+        "50K",
+        "20K"
+      ],
+      "registration": null,
+      "url": "https://utmb.world/open-registrations",
+      "source": "구글",
+      "status": "확정",
+      "updatedAt": "2026-12-09",
+      "endDate": "2027-06-27"
+    },
+    {
+      "id": "2027-utmb",
+      "name": "HOKA UTMB Mont-Blanc 2027",
+      "date": "2027-08-22",
+      "region": "overseas",
+      "country": "프랑스",
+      "city": "샤모니",
+      "type": "trail",
+      "distances": [
+        "UTMB 100M",
+        "CCC 100K",
+        "OCC 50K"
+      ],
+      "registration": null,
+      "url": "https://utmb.world/news/Schedule-Mont-Blanc",
+      "source": "구글",
+      "status": "확정",
+      "updatedAt": "2026-12-09",
+      "endDate": "2027-08-28"
+    }
+  ]
+}

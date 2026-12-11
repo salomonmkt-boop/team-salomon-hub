@@ -307,10 +307,24 @@
 
   // ── 대회 일정 데이터 (한 번 받은 파일은 이 탭에서 다시 받지 않음) ──
   var racesP;
+  /**
+   * 대회 일정 = data/races.json (해외·직접 입력) + 서버가 매일 모으는 국내 대회(트레일러너들).
+   * 서버 목록을 받으면 파일 안의 트레일러너들 항목은 서버 것으로 대신합니다. 서버를 못 읽어도 파일만으로 보여 줍니다.
+   */
   function loadRaces() {
-    return racesP || (racesP = fetch(CFG.RACES_URL || 'data/races.json', { cache: 'no-cache' }).then(function (r) {
+    if (racesP) return racesP;
+    var file = fetch(CFG.RACES_URL || 'data/races.json', { cache: 'no-cache' }).then(function (r) {
       if (!r.ok) throw new Error('대회 일정을 불러오지 못했습니다.');
       return r.json();
+    });
+    var auto = cached('races', { fresh: 30 * 60 * 1000 }).catch(function () { return null; });
+    return (racesP = Promise.all([file, auto]).then(function (x) {
+      var data = x[0], live = x[1];
+      if (live && live.races && live.races.length >= 5) {
+        data = { lastUpdated: live.lastUpdated > (data.lastUpdated || '') ? live.lastUpdated : data.lastUpdated,
+                 races: (data.races || []).filter(function (r) { return r.source !== '트레일러너들'; }).concat(live.races) };
+      }
+      return data;
     }).then(function (data) {
       var today = todayKST(), seen = {};
       var races = (data.races || []).filter(function (r) {

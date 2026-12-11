@@ -52,9 +52,10 @@
   function row(r, i, joined) {
     var d = new Date(r.date + 'T12:00:00Z');
     var reg = r.registration || {};
-    var regText = reg.start || reg.end ? short(reg.start) + ' – ' + short(reg.end) : '미확정';
+    var regText = reg.start || reg.end ? short(reg.start) + ' – ' + short(reg.end) : '링크 참고';
     var period = r.endDate && r.endDate !== r.date ? r.date.slice(5).replace('-', '.') + ' – ' + r.endDate.slice(5).replace('-', '.') : null;
-    var link = /^https?:\/\//.test(r.url || '') ? h('a', { href: r.url, target: '_blank', rel: 'noopener noreferrer' }, '공식 사이트 ↗') : null;
+    var link = /^https?:\/\//.test(r.url || '') ? h('a', { href: r.url, target: '_blank', rel: 'noopener noreferrer' },
+      /trailrunners\.kr|ultraracecalendar/.test(r.url) ? '대회 정보 ↗' : '공식 사이트 ↗') : null;
     var action = !isAthlete ? null
       : joined ? h('span', { class: 'badge ok' }, '참가 예정')
       : h('a', { class: 'add-entry', href: 'athlete.html?addRace=' + encodeURIComponent(r.id) + '#entries' }, '+ 참가 예정');

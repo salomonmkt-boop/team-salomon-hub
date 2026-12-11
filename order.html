@@ -7,14 +7,13 @@
   <title>제품 출고 신청 · TEAM SALOMON</title>
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
   <link rel="preconnect" href="https://script.google.com">
-  <link rel="preconnect" href="https://t1.kakaocdn.net">
-  <link rel="stylesheet" href="assets/css/style.css?v=20261211e">
+  <link rel="stylesheet" href="assets/css/style.css?v=20261211g">
   <script>['pageswap','pagereveal'].forEach(function(t){addEventListener(t,function(e){var v=e.viewTransition;if(v){v.ready.catch(function(){});v.finished.catch(function(){});}});});</script>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" media="print" onload="this.media='all'">
-  <script src="assets/js/config.js?v=20261211e" defer></script>
-  <script src="assets/js/common.js?v=20261211e" defer></script>
-  <script src="assets/js/search-ko.js?v=20261211e" defer></script>
-  <script src="assets/js/order.js?v=20261211e" defer></script>
+  <script src="assets/js/config.js?v=20261211g" defer></script>
+  <script src="assets/js/common.js?v=20261211g" defer></script>
+  <script src="assets/js/search-ko.js?v=20261211g" defer></script>
+  <script src="assets/js/order.js?v=20261211g" defer></script>
 </head>
 <body>
   <header class="topbar">
@@ -38,10 +37,11 @@
       <h2>1. 선수 확인</h2>
       <div id="meBox" class="card me-card" hidden></div>
       <div id="pickBox" hidden>
+        <div class="notice row"><span><b>관리자 계정</b>으로 로그인되어 있어 선수를 골라 대신 신청합니다.</span><button class="linkbtn" type="button" id="adminLogout">로그아웃</button></div>
         <div class="field">
           <label class="lbl" for="athleteSel">선수 이름<span class="req">*</span></label>
           <select id="athleteSel"></select>
-          <div class="hint">관리자로 로그인했을 때만 보입니다. 신청할 선수를 고르세요.</div>
+          <div class="hint">신청할 선수를 고르세요.</div>
         </div>
       </div>
       <div class="field">

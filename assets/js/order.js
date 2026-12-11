@@ -20,18 +20,10 @@
   if (!Array.isArray(CFG.HIDE_SEASONS)) CFG.HIDE_SEASONS = ['27'];
   /** 한글 제품명 사전 (없거나 못 받아도 신청은 그대로 진행) */
   var namesP = fetch(CFG.PRODUCT_NAMES_URL).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; });
-  // 저장된 목록이 있으면 바로 그리고(최대 하루 전 것까지), 2분이 지났으면 최신 목록을 뒤에서 받아 바꿔 끼웁니다.
-  // 재고는 제출할 때 서버가 다시 확인하므로 잠깐 오래된 목록이어도 잘못 신청되지 않습니다.
-  var PRODUCTS_FRESH = 2 * 60 * 1000, ME_FRESH = 60 * 1000;
-  var cachedProducts = TS.Cache.peek('products', 864e5), cachedMe = isAthlete ? TS.Cache.peek('me', 6 * 3600e3) : null;
-  var productsP = cachedProducts ? Promise.resolve(cachedProducts) : TS.cached('products', { fresh: PRODUCTS_FRESH });
-  var meP = !isAthlete ? Promise.resolve(null) : cachedMe ? Promise.resolve(cachedMe) : TS.cached('me', { fresh: ME_FRESH });
   Promise.all([
-    Promise.all([productsP, namesP]).then(function (x) { return TSSearch.prepare(x[0], x[1], CFG.HIDE_SEASONS); }),
-    meP
+    Promise.all([TS.cached('products', { fresh: 2 * 60 * 1000 }), namesP]).then(function (x) { return TSSearch.prepare(x[0], x[1], CFG.HIDE_SEASONS); }),
+    isAthlete ? TS.cached('me', { fresh: 60 * 1000 }) : Promise.resolve(null)
   ]).then(function (r) {
-    if (cachedProducts && TS.Cache.age('products') > PRODUCTS_FRESH) setTimeout(refreshProducts, 0);
-    if (cachedMe && TS.Cache.age('me') > ME_FRESH) setTimeout(refreshMe, 0);
     state.products = r[0]; state.me = r[1];
     return isAthlete ? [] : TS.cached('publicAthletes', { fresh: 10 * 60 * 1000 });
   }).then(function (athletes) {
@@ -59,7 +51,6 @@
       s.classList.toggle('on', i < n); s.classList.toggle('now', i === n - 1);
       if (i === n - 1) s.setAttribute('aria-current', 'step'); else s.removeAttribute('aria-current');
     });
-    if (n === 3 && typeof loadPostcode === 'function') setTimeout(function () { loadPostcode().catch(function () {}); }, 300);
     if (!first) window.scrollTo({ top: 0, behavior: 'smooth' });
     saveDraft();
   }
@@ -100,6 +91,7 @@
         li ? h('div', { class: 'meta' }, h('span', null, '잔여 지원 한도 ', h('b', null, TS.won(li.remain))), h('span', null, li.names)) : null);
     } else {
       $('#pickBox').hidden = false;
+      $('#adminLogout').addEventListener('click', function () { TS.logout('login.html?next=order.html'); });
       var sel = $('#athleteSel'), names = {};
       state.athletes.forEach(function (a) { names[a.name] = (names[a.name] || 0) + 1; });
       sel.appendChild(h('option', { value: '' }, '선수 이름을 선택하세요'));
@@ -324,20 +316,13 @@
     if (isAthlete) { fill('#recipient', state.me.profile.name); fill('#phone', state.me.profile.phone); }
   }
 
-  /**
-   * 우편번호 검색 (카카오 우편번호 서비스, 무료·키 불필요)
-   * 2026년 카카오 도메인 변경: t1.daumcdn.net → t1.kakaocdn.net, daum.Postcode → kakao.Postcode
-   * 3단계(배송 정보)에 들어오면 미리 받아 두어, 버튼을 누르면 바로 열립니다.
-   */
-  var POSTCODE_URL = 'https://t1.kakaocdn.net/mapjsapi/bundle/postcode/prod/postcode.v2.js';
-  function PostcodeCtor() { return (window.kakao && window.kakao.Postcode) || (window.daum && window.daum.Postcode) || null; }
+  /** 우편번호 검색 (카카오 우편번호 서비스, 무료·키 불필요). 누를 때만 불러옵니다. */
   var postcodeP;
   function loadPostcode() {
-    if (PostcodeCtor()) return Promise.resolve();
     return postcodeP || (postcodeP = new Promise(function (ok, no) {
       var sc = document.createElement('script');
-      sc.src = POSTCODE_URL;
-      sc.onload = function () { PostcodeCtor() ? ok() : (postcodeP = null, no(new Error('주소 검색을 불러오지 못했습니다. 주소를 직접 입력해 주세요.'))); }; sc.onerror = function () { postcodeP = null; no(new Error('주소 검색을 불러오지 못했습니다. 주소를 직접 입력해 주세요.')); };
+      sc.src = 'https://t1.daumcdn.net/mapjsapi/bundle/postcode/prod/postcode.v2.js';
+      sc.onload = ok; sc.onerror = function () { postcodeP = null; no(new Error('주소 검색을 불러오지 못했습니다. 주소를 직접 입력해 주세요.')); };
       document.head.appendChild(sc);
     }));
   }
@@ -351,8 +336,7 @@
       function done() { modal.classList.add('closing'); setTimeout(function () { modal.remove(); }, 180); }
       close.addEventListener('click', done);
       document.body.appendChild(modal);
-      var Postcode = PostcodeCtor();
-      new Postcode({
+      new window.daum.Postcode({
         width: '100%', height: '100%',
         oncomplete: function (d) {
           var extra = d.buildingName && d.apartment === 'Y' ? ' (' + d.buildingName + ')' : '';
@@ -418,13 +402,6 @@
       err(f, x.message);
     });
   });
-  /** 한도·프로필을 최신으로 (화면은 이미 저장된 값으로 그려 둔 상태) */
-  function refreshMe() {
-    TS.cached('me', { fresh: ME_FRESH }).then(function (me) {
-      state.me = me;
-      if (typeof renderLimitBar === 'function') renderLimitBar();
-    }).catch(function (e) { TS.handleAuth(e); });
-  }
   function refreshProducts() {
     Promise.all([TS.cached('products'), namesP]).then(function (x) {
       var list = state.products = TSSearch.prepare(x[0], x[1], CFG.HIDE_SEASONS);

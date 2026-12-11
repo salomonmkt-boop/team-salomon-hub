@@ -3,32 +3,24 @@
   'use strict';
   var $ = TS.$, h = TS.h, D = null, athleteName = {};
   var s = TS.Session.get();
-  if (!s || s.role !== 'admin') { location.replace('login.html?next=admin.html#admin'); return; }
-  if (window.APP_CONFIG && /^https:\/\/docs\.google\.com\//.test(window.APP_CONFIG.SHIPPING_SHEET_URL || '')) {
-    $('#shipSheet').href = window.APP_CONFIG.SHIPPING_SHEET_URL; $('#shipSheet').hidden = false;
-  }
+  if (!s || s.role !== 'admin') { location.replace('login.html#admin'); return; }
 
   $('#logoutBtn').addEventListener('click', function () { TS.logout('index.html'); });
-  $('#reloadBtn').addEventListener('click', function () { load(true).then(function (ok) { if (ok) TS.toast('최신 데이터로 갱신했습니다'); }); });
+  $('#reloadBtn').addEventListener('click', function () { load().then(function () { TS.toast('최신 데이터로 갱신했습니다'); }); });
   TS.tabs(document.querySelector('.tabs'));
 
-  TS.skeleton($('#oTable'), 3);
-
-  /** 캐시로 먼저 그리고, 서버의 최신 데이터가 오면 다시 그림 */
-  function load(force) {
-    if (force) TS.Cache.drop('adminData');
-    return TS.cached('adminData', { maxAge: 6 * 3600 * 1000, onData: apply }).then(function () { return true; }).catch(function (e) {
-      if (!TS.handleAuth(e)) TS.toast(e.message, true);
-      return false;
-    });
-  }
-  function apply(d) {
+  function load() {
+    return TS.api('adminData').then(function (d) {
       D = d; athleteName = {};
       d.athletes.forEach(function (a) { athleteName[a.id] = a.name; });
       fillAthleteSelect($('#oAthlete')); fillAthleteSelect($('#rAthlete'));
       var st = $('#oStatus'), cur = st.value; TS.clear(st).appendChild(h('option', { value: '' }, '전체'));
       d.statuses.forEach(function (x) { st.appendChild(h('option', { value: x, selected: x === cur }, x)); });
       renderAll();
+    }).catch(function (e) {
+      TS.toast(e.message, true);
+      if (e.auth) setTimeout(function () { location.replace('login.html#admin'); }, 1200);
+    });
   }
   function fillAthleteSelect(sel) {
     var cur = sel.value; TS.clear(sel).appendChild(h('option', { value: '' }, '전체 선수'));
@@ -71,11 +63,11 @@
   }
 
   // ── 주문 현황 ──
-  ['#oAthlete', '#oFrom', '#oTo', '#oStatus'].forEach(function (id) { $(id).addEventListener('change', renderOrders); });
+  ['#oAthlete', '#oFrom', '#oTo', '#oStatus', '#oCategory'].forEach(function (id) { $(id).addEventListener('change', renderOrders); });
   function filteredOrders() {
-    var a = $('#oAthlete').value, f = $('#oFrom').value, t = $('#oTo').value, st = $('#oStatus').value;
+    var a = $('#oAthlete').value, f = $('#oFrom').value, t = $('#oTo').value, st = $('#oStatus').value, cat = $('#oCategory').value;
     return D.orders.filter(function (o) {
-      return (!a || o.athleteId === a) && (!f || o.date >= f) && (!t || o.date <= t) && (!st || o.status === st);
+      return (!a || o.athleteId === a) && (!f || o.date >= f) && (!t || o.date <= t) && (!st || o.status === st) && (!cat || o.category === cat);
     }).sort(function (x, y) { return x.receivedAt < y.receivedAt ? 1 : -1; });
   }
   function renderOrders() {
@@ -96,25 +88,30 @@
     ], sum, { foot: ['합계 (취소 제외)', '', TS.comma(tq), TS.won(ta)] }));
     TS.clear($('#oTable')).appendChild(table([
       { label: '주문일', get: function (r) { return r.date; } }, { label: '접수번호', get: function (r) { return r.orderNo; } },
-      { label: '신청자', get: function (r) { return r.applicant + (r.athleteId ? ' (' + r.athleteId + ')' : ''); } },
+      { label: '구분', get: function (r) { return r.category; } }, { label: '신청자', get: function (r) { return r.applicant + (r.athleteId ? ' (' + r.athleteId + ')' : ''); } },
       { label: '품번', get: function (r) { return r.code; } }, { label: '제품명', get: function (r) { return r.name; } },
-      { label: '컬러', get: function (r) { return r.color; } }, { label: '사이즈', get: function (r) { return r.size; } },
+      { label: '컬러', get: function (r) { return r.color + (r.colorCode ? ' (' + r.colorCode + ')' : ''); } }, { label: '사이즈', get: function (r) { return r.size; } },
       { label: '수량', num: true, get: function (r) { return r.qty; } }, { label: '정상가', num: true, get: function (r) { return TS.won(r.price); } },
       { label: '지원/구매', get: function (r) { return r.supportType; } },
       { label: '상태', get: statusSelect }, { label: '배송', get: function (r) { return r.method; } },
       { label: '요청 메모', cls: 'wrap', get: function (r) { return r.memo; } }
     ], rows));
   }
-  /** 상태는 보기만 합니다. 수령은 선수가 [받았어요]로 확정하고, 취소는 선수가 [신청 취소]로 합니다. */
-  var STATUS_BADGE = { '요청': '', '출고': '', '수령': 'ok', '취소': 'danger' };
   function statusSelect(o) {
-    var label = o.status === '출고' ? '요청' : o.status;
-    return h('span', { class: 'badge ' + (STATUS_BADGE[label] || '') }, label === '요청' ? '수령 대기' : label);
+    var sel = h('select', { 'aria-label': o.orderNo + ' 상태', style: 'min-height:32px;padding:4px 8px;font-size:13px;width:auto' },
+      D.statuses.map(function (x) { return h('option', { value: x, selected: x === o.status }, x); }));
+    sel.addEventListener('change', function () {
+      sel.disabled = true;
+      TS.api('setOrderStatus', { itemId: o.itemId, status: sel.value }).then(function () {
+        o.status = sel.value; TS.toast('상태를 "' + sel.value + '"(으)로 저장했습니다 ✓'); return load();
+      }).catch(function (e) { sel.value = o.status; TS.toast(e.message, true); }).then(function () { sel.disabled = false; });
+    });
+    return sel;
   }
   $('#oCsv').addEventListener('click', function () {
     TS.downloadCSV('주문현황_' + TS.todayKST() + '.csv',
-      ['주문일', '접수번호', '선수ID', '신청자', '품번', '제품명', '컬러', '사이즈', '수량', '정상가', '소계', '지원/구매', '상태', '수령인', '연락처', '주소', '우편번호', '배송방법', '요청메모'],
-      filteredOrders().map(function (o) { return [o.date, o.orderNo, o.athleteId, o.applicant, o.code, o.name, o.color, o.size, o.qty, o.price, o.qty * o.price, o.supportType, o.status, o.recipient, o.phone, o.address, o.zip, o.method, o.memo]; }));
+      ['주문일', '접수번호', '신청구분', '소속', '선수ID', '신청자', '품번', '제품명', '컬러', '컬러코드', '사이즈', '수량', '정상가', '소계', '지원/구매', '상태', '수령인', '연락처', '주소', '우편번호', '배송방법', '요청메모'],
+      filteredOrders().map(function (o) { return [o.date, o.orderNo, o.category, o.org, o.athleteId, o.applicant, o.code, o.name, o.color, o.colorCode, o.size, o.qty, o.price, o.qty * o.price, o.supportType, o.status, o.recipient, o.phone, o.address, o.zip, o.method, o.memo]; }));
   });
 
   // ── 한도 현황 ──
@@ -234,14 +231,14 @@
     }).then(function (r) {
       if (!r) return;
       TS.toast(a.id ? '저장했습니다 ✓' : '등록했습니다 ✓ 선수가 이름으로 첫 로그인하면 비밀번호를 정합니다');
-      load(true);
+      load();
     });
   }
   function resetPw(a) {
     if (!confirm(a.name + ' 선수의 비밀번호를 초기화할까요?\n기존 비밀번호로는 더 이상 로그인할 수 없습니다.')) return;
     TS.api('resetPassword', { athleteId: a.id }).then(function () {
       TS.toast(a.name + ' 선수 비밀번호를 초기화했습니다. 다음 로그인 때 새로 정합니다.');
-      load(true);
+      load();
     }).catch(function (e) { TS.toast(e.message, true); });
   }
   $('#addAthlete').addEventListener('click', function () { editAthlete(); });
@@ -278,11 +275,11 @@
         { name: 'memo', label: '메모', type: 'textarea', value: c.memo }
       ],
       onSubmit: function (v) { v.id = c.id; return TS.api('saveContract', v); }
-    }).then(function (r) { if (r) { TS.toast('저장했습니다 ✓'); load(true); } });
+    }).then(function (r) { if (r) { TS.toast('저장했습니다 ✓'); load(); } });
   }
   function deleteContract(c) {
     if (!confirm(nameOf(c.athleteId) + ' · ' + c.name + ' 계약을 삭제할까요?')) return;
-    TS.api('deleteContract', { id: c.id }).then(function () { TS.toast('삭제했습니다'); load(true); }).catch(function (e) { TS.toast(e.message, true); });
+    TS.api('deleteContract', { id: c.id }).then(function () { TS.toast('삭제했습니다'); load(); }).catch(function (e) { TS.toast(e.message, true); });
   }
   $('#addContract').addEventListener('click', function () { editContract(); });
 
